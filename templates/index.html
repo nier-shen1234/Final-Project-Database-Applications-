@@ -8,9 +8,10 @@
 <body style="font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px;">
     
     <!-- User Authentication Header / Status -->
-    <div style="float: right;">
+    <div style="float: right; margin-bottom: 20px;">
         {% if session.get('username') %}
             <span>Welcome, <strong>{{ session['username'] }}</strong>!</span> | 
+            <a href="{{ url_for('add_recipe') }}">Add New Recipe</a> | 
             <a href="{{ url_for('logout') }}">Log Out</a>
         {% else %}
             <a href="{{ url_for('login') }}">Log In</a> | 
@@ -18,7 +19,7 @@
         {% endif %}
     </div>
 
-    <h1>Welcome to The Recipe Database!</h1>
+    <h1 style="clear: both;">Welcome to The Recipe Database!</h1>
     
     <!-- Category Filter Navigation -->
     <div style="margin: 20px 0; padding: 15px; background: #f4f4f4; border-radius: 6px;">

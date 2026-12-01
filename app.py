@@ -145,5 +145,35 @@ def logout():
     return redirect(url_for("home"))
 
 
+
+@app.route("/add_recipe", methods=["GET", "POST"])
+def add_recipe():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    
+    if request.method == "POST":
+        title = request.form["title"]
+        description = request.form["description"]
+        servings = request.form["servings"]
+        cook_time = request.form["cook_time"]
+        user_id = session["user_id"]
+
+        conn = get_db_connection()
+
+        max_id = conn.execute("SELECT MAX(RecipeID) FROM Recipe").fetchone()[0]
+        next_recipe_id = 1 if max_id is None else max_id + 1
+
+        conn.execute(
+            "INSERT INTO Recipe (RecipeID, Title, Description, Servings, CookTime, UserID) VALUES (?, ?, ?, ?, ?, ?)",
+            (next_recipe_id, title, description, servings, cook_time, user_id)
+        )
+        conn.commit()
+        conn.close()
+
+        return redirect(url_for("home"))
+    
+    return render_template("add_recipe.html")
+
+
 if __name__ == "__main__":
     app.run(debug=True)
