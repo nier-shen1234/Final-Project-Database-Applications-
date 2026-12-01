@@ -6,17 +6,30 @@ from datetime import datetime
 app = Flask(__name__)
 app.secret_key = "your_secret_key"  
 
+
 def get_db_connection():
     conn = sqlite3.connect("RecipeSite_Database.db")
     conn.row_factory = sqlite3.Row
     return conn
 
+
 @app.route("/")
 def home():
     conn = get_db_connection()
-    recipes = conn.execute("SELECT * FROM Recipe").fetchall()
+    selected_category = request.args.get("category")
+    categories = conn.execute("SELECT * FROM Category").fetchall()
+    
+    if selected_category:
+        recipes = conn.execute("""
+            SELECT r.* FROM Recipe r
+            JOIN Recipe_Category rc ON r.RecipeID = rc.RecipeID
+            WHERE rc.CategoryID = ?
+        """, (selected_category,)).fetchall()
+    else:
+        recipes = conn.execute("SELECT * FROM Recipe").fetchall()
+
     conn.close()
-    return render_template("index.html", recipes=recipes)
+    return render_template("index.html", recipes=recipes, categories=categories, selected_category=selected_category)
 
 
 

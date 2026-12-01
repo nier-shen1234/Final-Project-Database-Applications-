@@ -5,8 +5,10 @@
     <title>Recipe Database Project</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-    <div style="float: right; margin: 10px;">
+<body style="font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px;">
+    
+    <!-- User Authentication Header / Status -->
+    <div style="float: right;">
         {% if session.get('username') %}
             <span>Welcome, <strong>{{ session['username'] }}</strong>!</span> | 
             <a href="{{ url_for('logout') }}">Log Out</a>
@@ -15,17 +17,32 @@
             <a href="{{ url_for('register') }}">Register</a>
         {% endif %}
     </div>
-    
+
     <h1>Welcome to The Recipe Database!</h1>
-    <h2>Featured Recipes (From Kaggle Dataset):</h2>
     
+    <!-- Category Filter Navigation -->
+    <div style="margin: 20px 0; padding: 15px; background: #f4f4f4; border-radius: 6px;">
+        <strong>Filter by Category:</strong><br><br>
+        <a href="{{ url_for('home') }}" style="margin-right: 10px; text-decoration: none; padding: 5px 10px; background: {{ '#3498db' if not selected_category else '#ddd' }}; color: white; border-radius: 4px;">All Recipes</a>
+        
+        {% for cat in categories %}
+            <a href="{{ url_for('home', category=cat['CategoryID']) }}" style="margin-right: 10px; margin-bottom: 5px; display: inline-block; text-decoration: none; padding: 5px 10px; background: {{ '#3498db' if selected_category|string == cat['CategoryID']|string else '#ddd' }}; color: white; border-radius: 4px;">
+                {{ cat['CategoryName'] }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <h2>Recipes:</h2>
+
     <ul>
         {% for recipe in recipes %}
-            <li>
+            <li style="margin-bottom: 8px;">
                 <a href="{{ url_for('recipe_detail', recipe_id=recipe['RecipeID']) }}">
                     <strong>{{ recipe['Title'] }}</strong>
                 </a>
             </li>
+        {% else %}
+            <p style="color: #777; font-style: italic;">No recipes found in this category.</p>
         {% endfor %}
     </ul>
 </body>
