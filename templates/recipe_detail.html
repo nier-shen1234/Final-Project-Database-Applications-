@@ -16,11 +16,15 @@
     <p>{{ recipe['Description'] }}</p>
 
     <h3>Ingredients</h3>
-    <ul>
-        {% for ing in ingredients %}
-            <li>{{ ing['Quantity'] }} {{ ing['Unit'] }} {{ ing['IngredientName'] }}</li>
-        {% endfor %}
-    </ul>
+    {% if ingredients %}
+        <ul>
+            {% for ing in ingredients %}
+                <li>{{ ing['Quantity'] }} {{ ing['Unit'] }} {{ ing['IngredientName'] }}</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p style="color: #555; font-style: italic;">Ingredients and measurements are included in the instructions above.</p>
+    {% endif %}
 
     <hr style="margin: 30px 0; border: 0; border-top: 1px solid #ddd;">
 
