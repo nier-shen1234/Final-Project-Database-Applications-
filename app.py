@@ -39,48 +39,58 @@ def recipe_detail(recipe_id):
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    error = None
     if request.method == "POST":
         username = request.form["username"]
         email = request.form["email"]
         password = request.form["password"]
+        
         hashed_password = generate_password_hash(password)
-
+        
         conn = get_db_connection()
         try:
+            # 1. Find the current maximum UserID and increment it by 1
+            max_id = conn.execute("SELECT MAX(UserID) FROM User").fetchone()[0]
+            next_id = 1 if max_id is None else max_id + 1
+            
+            # 2. Insert the user including the new explicit UserID
             conn.execute(
-                "INSERT INTO Users (Username, Email, PasswordHash) VALUES (?, ?, ?)",
-                (username, email, hashed_password)
+                "INSERT INTO User (UserID, Username, Email, PasswordHash) VALUES (?, ?, ?, ?)",
+                (next_id, username, email, hashed_password)
             )
             conn.commit()
+            conn.close()
+            return redirect(url_for("login"))
         except sqlite3.IntegrityError:
             conn.close()
-            return "Username or email already exists."
-
-        conn.close()
-        return redirect(url_for("login"))
-
-    return render_template("register.html")
+            error = "Username or email already exists!"
+        
+    return render_template("register.html", error=error)
 
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    error = None
     if request.method == "POST":
-        username = request.form["username"]
+        login_input = request.form["username"]  
         password = request.form["password"]
-
+        
         conn = get_db_connection()
-        user = conn.execute("SELECT * FROM Users WHERE Username = ?", (username,)).fetchone()
+        user = conn.execute(
+            "SELECT * FROM User WHERE Username = ? OR Email = ?", 
+            (login_input, login_input)
+        ).fetchone()
         conn.close()
-
+        
         if user and check_password_hash(user["PasswordHash"], password):
             session["user_id"] = user["UserID"]
             session["username"] = user["Username"]
             return redirect(url_for("home"))
         else:
-            return "Invalid username or password."
-
-    return render_template("login.html")
+            error = "Invalid username/email or password!"
+            
+    return render_template("login.html", error=error)
 
 
 @app.route("/logout")
