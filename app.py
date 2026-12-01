@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
+from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = "your_secret_key"  
@@ -19,12 +20,36 @@ def home():
 
 
 
-@app.route("/recipe/<int:recipe_id>")
+@app.route("/recipe/<int:recipe_id>", methods=["GET", "POST"])
 def recipe_detail(recipe_id):
     conn = get_db_connection()
     
+    # Handle review submission
+    if request.method == "POST":
+        if "user_id" not in session:
+            conn.close()
+            return redirect(url_for("login"))
+            
+        star_rating = request.form["rating"]
+        user_id = session["user_id"]
+        review_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        
+        # Find the next ReviewID
+        max_id = conn.execute("SELECT MAX(ReviewID) FROM Review").fetchone()[0]
+        next_review_id = 1 if max_id is None else max_id + 1
+        
+        conn.execute(
+            "INSERT INTO Review (ReviewID, RecipeID, UserID, StarRating, ReviewDate) VALUES (?, ?, ?, ?, ?)",
+            (next_review_id, recipe_id, user_id, star_rating, review_date)
+        )
+        conn.commit()
+        conn.close()
+        return redirect(url_for("recipe_detail", recipe_id=recipe_id))
+
+    # Get the recipe info
     recipe = conn.execute("SELECT * FROM Recipe WHERE RecipeID = ?", (recipe_id,)).fetchone()
-   
+    
+    # Get ingredients
     ingredients = conn.execute("""
         SELECT i.IngredientName, ir.Quantity, ir.Unit 
         FROM Ingredients i
@@ -32,8 +57,16 @@ def recipe_detail(recipe_id):
         WHERE ir.RecipeID = ?
     """, (recipe_id,)).fetchall()
     
+    # Get reviews with usernames
+    reviews = conn.execute("""
+        SELECT r.StarRating, r.ReviewDate, u.Username
+        FROM Review r
+        JOIN User u ON r.UserID = u.UserID
+        WHERE r.RecipeID = ?
+    """, (recipe_id,)).fetchall()
+    
     conn.close()
-    return render_template("recipe_detail.html", recipe=recipe, ingredients=ingredients)
+    return render_template("recipe_detail.html", recipe=recipe, ingredients=ingredients, reviews=reviews)
 
 
 

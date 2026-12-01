@@ -10,7 +10,7 @@
     
     <h1 style="color: #d35400; margin-top: 20px;">{{ recipe['Title'] }}</h1>
     
-    <p><strong>Servings:</strong> {{ recipe['Servings'] }} | <strong>Cook Time:</strong> {{ recipe['CookTime'] }}</p>
+    <p><strong>Servings:</strong> {{ recipe['Servings'] }} | <strong>Cook Time:</strong> {{ recipe['CookTime'] }} mins</p>
 
     <h3>Instructions</h3>
     <p>{{ recipe['Description'] }}</p>
@@ -22,7 +22,44 @@
         {% endfor %}
     </ul>
 
-    <br>
+    <hr style="margin: 30px 0; border: 0; border-top: 1px solid #ddd;">
+
+    <h3>Reviews & Ratings</h3>
+    
+    {% if reviews %}
+        <ul style="list-style: none; padding: 0;">
+            {% for rev in reviews %}
+                <li style="background: #f9f9f9; padding: 10px 15px; margin-bottom: 10px; border-radius: 4px; border-left: 4px solid #3498db;">
+                    <strong>{{ rev['Username'] }}</strong> rated it 
+                    <span style="color: #f39c12; font-weight: bold;">⭐ {{ rev['StarRating'] }}/5</span> 
+                    <small style="color: #777; float: right;">{{ rev['ReviewDate'] }}</small>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p style="color: #777; font-style: italic;">No reviews yet. Be the first to review this recipe!</p>
+    {% endif %}
+
+    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
+
+    {% if session.get('user_id') %}
+        <h4>Leave a Rating</h4>
+        <form method="POST">
+            <label>Rating (1 to 5 Stars):</label><br>
+            <select name="rating" required style="padding: 6px; margin: 8px 0; width: 150px;">
+                <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+                <option value="4">⭐⭐⭐⭐ (4/5)</option>
+                <option value="3">⭐⭐⭐ (3/5)</option>
+                <option value="2">⭐⭐ (2/5)</option>
+                <option value="1">⭐ (1/5)</option>
+            </select><br>
+            <button type="submit" style="padding: 8px 14px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer;">Submit Review</button>
+        </form>
+    {% else %}
+        <p><a href="{{ url_for('login') }}">Log in</a> to leave a rating and review for this recipe.</p>
+    {% endif %}
+
+    <br><br>
     <a href="{{ url_for('home') }}" style="display: inline-block; padding: 10px 15px; background: #3498db; color: white; border-radius: 4px; text-decoration: none;">Back to Recipe List</a>
 </body>
 </html>
