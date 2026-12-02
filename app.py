@@ -12,6 +12,19 @@ def get_db_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
+def init_favorites_table():
+    conn = get_db_connection()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS Favorite (
+            FavoriteID INTEGER PRIMARY KEY,
+            UserID INTEGER NOT NULL,
+            RecipeID INTEGER NOT NULL,
+            UNIQUE(UserID, RecipeID)
+        )
+    """)
+    conn.commit()
+    conn.close()
+init_favorites_table()
 
 @app.route("/")
 def home():
@@ -47,7 +60,6 @@ def recipe_detail(recipe_id):
         user_id = session["user_id"]
         review_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
-        # Find the next ReviewID
         max_id = conn.execute("SELECT MAX(ReviewID) FROM Review").fetchone()[0]
         next_review_id = 1 if max_id is None else max_id + 1
         
@@ -59,10 +71,8 @@ def recipe_detail(recipe_id):
         conn.close()
         return redirect(url_for("recipe_detail", recipe_id=recipe_id))
 
-    # Get the recipe info
     recipe = conn.execute("SELECT * FROM Recipe WHERE RecipeID = ?", (recipe_id,)).fetchone()
     
-    # Get ingredients
     ingredients = conn.execute("""
         SELECT i.IngredientName, ir.Quantity, ir.Unit 
         FROM Ingredients i
@@ -70,17 +80,74 @@ def recipe_detail(recipe_id):
         WHERE ir.RecipeID = ?
     """, (recipe_id,)).fetchall()
     
-    # Get reviews with usernames
     reviews = conn.execute("""
         SELECT r.StarRating, r.ReviewDate, u.Username
         FROM Review r
         JOIN User u ON r.UserID = u.UserID
         WHERE r.RecipeID = ?
     """, (recipe_id,)).fetchall()
+
+    # Check if this recipe is in the user's favorites
+    is_favorite = False
+    if "user_id" in session:
+        fav = conn.execute(
+            "SELECT 1 FROM Favorite WHERE UserID = ? AND RecipeID = ?",
+            (session["user_id"], recipe_id)
+        ).fetchone()
+        is_favorite = fav is not None
     
     conn.close()
-    return render_template("recipe_detail.html", recipe=recipe, ingredients=ingredients, reviews=reviews)
+    return render_template(
+        "recipe_detail.html", 
+        recipe=recipe, 
+        ingredients=ingredients, 
+        reviews=reviews, 
+        is_favorite=is_favorite
+    )
 
+
+@app.route("/toggle_favorite/<int:recipe_id>", methods=["POST"])
+def toggle_favorite(recipe_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+        
+    user_id = session["user_id"]
+    conn = get_db_connection()
+    
+    existing = conn.execute(
+        "SELECT FavoriteID FROM Favorite WHERE UserID = ? AND RecipeID = ?",
+        (user_id, recipe_id)
+    ).fetchone()
+    
+    if existing:
+        conn.execute("DELETE FROM Favorite WHERE FavoriteID = ?", (existing["FavoriteID"],))
+    else:
+        max_id = conn.execute("SELECT MAX(FavoriteID) FROM Favorite").fetchone()[0]
+        next_id = 1 if max_id is None else max_id + 1
+        conn.execute(
+            "INSERT INTO Favorite (FavoriteID, UserID, RecipeID) VALUES (?, ?, ?)",
+            (next_id, user_id, recipe_id)
+        )
+        
+    conn.commit()
+    conn.close()
+    return redirect(url_for("recipe_detail", recipe_id=recipe_id))
+
+
+@app.route("/favorites")
+def favorites():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+        
+    conn = get_db_connection()
+    fav_recipes = conn.execute("""
+        SELECT r.* FROM Recipe r
+        JOIN Favorite f ON r.RecipeID = f.RecipeID
+        WHERE f.UserID = ?
+    """, (session["user_id"],)).fetchall()
+    conn.close()
+    
+    return render_template("favorites.html", recipes=fav_recipes)
 
 
 @app.route("/register", methods=["GET", "POST"])

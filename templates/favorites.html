@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Favorite Recipes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body style="font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px;">
+    <a href="{{ url_for('home') }}" style="color: #3498db; text-decoration: none;">&larr; Back to Home</a>
+
+    <h1 style="color: #d35400; margin-top: 20px;">My Favorite Recipes</h1>
+
+    {% if recipes %}
+        <ul>
+            {% for recipe in recipes %}
+                <li style="margin-bottom: 10px;">
+                    <a href="{{ url_for('recipe_detail', recipe_id=recipe['RecipeID']) }}">
+                        <strong>{{ recipe['Title'] }}</strong>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p style="color: #777; font-style: italic;">You haven't saved any favorite recipes yet. Browse recipes and click "Add to Favorites"!</p>
+    {% endif %}
+</body>
+</html>

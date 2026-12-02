@@ -9,6 +9,20 @@
     <a href="{{ url_for('home') }}" style="color: #3498db; text-decoration: none;">&larr; Back to Home</a>
     
     <h1 style="color: #d35400; margin-top: 20px;">{{ recipe['Title'] }}</h1>
+
+    {% if session.get('user_id') %}
+        <form action="{{ url_for('toggle_favorite', recipe_id=recipe['RecipeID']) }}" method="POST" style="margin-bottom: 15px;">
+            {% if is_favorite %}
+                <button type="submit" style="padding: 8px 14px; background: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    ❤️ Saved in Favorites (Remove)
+                </button>
+            {% else %}
+                <button type="submit" style="padding: 8px 14px; background: #f39c12; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    🤍 Add to Favorites
+                </button>
+            {% endif %}
+        </form>
+    {% endif %}
     
     <p><strong>Servings:</strong> {{ recipe['Servings'] }} | <strong>Cook Time:</strong> {{ recipe['CookTime'] }} mins</p>
 
