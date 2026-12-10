@@ -2,26 +2,42 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Favorite Recipes</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body style="font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px;">
-    <a href="{{ url_for('home') }}" style="color: #3498db; text-decoration: none;">&larr; Back to Home</a>
+<body class="site">
+    <header class="site-header">
+        <a href="{{ url_for('home') }}" class="brand"><span class="brand-mark" aria-hidden="true"></span>The Recipe Database</a>
+    </header>
 
-    <h1 style="color: #d35400; margin-top: 20px;">My Favorite Recipes</h1>
+    <main class="page page-home">
+        <a href="{{ url_for('home') }}" class="back-link">&larr; Back to Home</a>
 
-    {% if recipes %}
-        <ul>
-            {% for recipe in recipes %}
-                <li style="margin-bottom: 10px;">
-                    <a href="{{ url_for('recipe_detail', recipe_id=recipe['RecipeID']) }}">
-                        <strong>{{ recipe['Title'] }}</strong>
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p style="color: #777; font-style: italic;">You haven't saved any favorite recipes yet. Browse recipes and click "Add to Favorites"!</p>
-    {% endif %}
+        <div class="hero">
+            <p class="eyebrow">{{ recipes|length }} saved</p>
+            <h1 class="page-title">My Favorite Recipes</h1>
+        </div>
+
+        <h2 class="section-title">Saved</h2>
+
+        {% if recipes %}
+            <ul class="recipe-list">
+                {% for recipe in recipes %}
+                    <li class="recipe-card" style="animation-delay: {{ [loop.index0, 10]|min * 30 }}ms">
+                        <a href="{{ url_for('recipe_detail', recipe_id=recipe['RecipeID']) }}">
+                            <strong class="recipe-title">{{ recipe['Title'] }}</strong>
+                            <span class="recipe-meta">
+                                {% if recipe['CookTime'] %}<span>{{ recipe['CookTime'] }} min</span>{% endif %}
+                                {% if recipe['Servings'] %}<span>Serves {{ recipe['Servings'] }}</span>{% endif %}
+                            </span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="empty">You haven't saved any favorite recipes yet. Browse recipes and click "Add to Favorites"!</p>
+        {% endif %}
+    </main>
 </body>
 </html>

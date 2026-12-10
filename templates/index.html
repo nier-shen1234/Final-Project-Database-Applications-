@@ -2,49 +2,64 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Recipe Database Project</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body style="font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px;">
-    
+<body class="site">
+
     <!-- User Authentication Header / Status -->
-    <div style="float: right; margin-bottom: 20px;">
-        {% if session.get('username') %}
-            <span>Welcome, <strong>{{ session['username'] }}</strong>!</span> | 
-            <a href="{{ url_for('favorites') }}">My Favorites</a> | 
-            <a href="{{ url_for('add_recipe') }}">Add New Recipe</a> | 
-            <a href="{{ url_for('logout') }}">Log Out</a>
+    <header class="site-header">
+        <a href="{{ url_for('home') }}" class="brand"><span class="brand-mark" aria-hidden="true"></span>The Recipe Database</a>
+        <nav class="site-nav" aria-label="Account">
+            {% if session.get('username') %}
+                <span class="welcome">Welcome, <strong>{{ session['username'] }}</strong>!</span>
+                <a href="{{ url_for('favorites') }}">My Favorites</a>
+                <a href="{{ url_for('add_recipe') }}" class="nav-cta">Add New Recipe</a>
+                <a href="{{ url_for('logout') }}">Log Out</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">Log In</a>
+                <a href="{{ url_for('register') }}" class="nav-cta">Register</a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="page page-home">
+        <div class="hero">
+            <p class="eyebrow">{{ recipes|length }} recipes</p>
+            <h1 class="page-title">Welcome to <em>The Recipe Database!</em></h1>
+        </div>
+
+        <!-- Category Filter Navigation (folder tabs) -->
+        <section class="filter" aria-label="Filter by category">
+            <strong class="filter-label">Filter by Category:</strong>
+            <div class="chips">
+                <a href="{{ url_for('home') }}" class="chip"{% if not selected_category %} aria-current="page"{% endif %}>All Recipes</a>
+                {% for cat in categories %}
+                    <a href="{{ url_for('home', category=cat['CategoryID']) }}" class="chip"{% if selected_category|string == cat['CategoryID']|string %} aria-current="page"{% endif %}>{{ cat['CategoryName'] }}</a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <h2 class="section-title">Recipes</h2>
+
+        {% if recipes %}
+            <ul class="recipe-list">
+                {% for recipe in recipes %}
+                    <li class="recipe-card" style="animation-delay: {{ [loop.index0, 10]|min * 30 }}ms">
+                        <a href="{{ url_for('recipe_detail', recipe_id=recipe['RecipeID']) }}">
+                            <strong class="recipe-title">{{ recipe['Title'] }}</strong>
+                            <span class="recipe-meta">
+                                {% if recipe['CookTime'] %}<span>{{ recipe['CookTime'] }} min</span>{% endif %}
+                                {% if recipe['Servings'] %}<span>Serves {{ recipe['Servings'] }}</span>{% endif %}
+                            </span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
         {% else %}
-            <a href="{{ url_for('login') }}">Log In</a> | 
-            <a href="{{ url_for('register') }}">Register</a>
+            <p class="empty">No recipes found in this category.</p>
         {% endif %}
-    </div>
-    <h1 style="clear: both;">Welcome to The Recipe Database!</h1>
-    
-    <!-- Category Filter Navigation -->
-    <div style="margin: 20px 0; padding: 15px; background: #f4f4f4; border-radius: 6px;">
-        <strong>Filter by Category:</strong><br><br>
-        <a href="{{ url_for('home') }}" style="margin-right: 10px; text-decoration: none; padding: 5px 10px; background: {{ '#3498db' if not selected_category else '#ddd' }}; color: white; border-radius: 4px;">All Recipes</a>
-        
-        {% for cat in categories %}
-            <a href="{{ url_for('home', category=cat['CategoryID']) }}" style="margin-right: 10px; margin-bottom: 5px; display: inline-block; text-decoration: none; padding: 5px 10px; background: {{ '#3498db' if selected_category|string == cat['CategoryID']|string else '#ddd' }}; color: white; border-radius: 4px;">
-                {{ cat['CategoryName'] }}
-            </a>
-        {% endfor %}
-    </div>
-
-    <h2>Recipes:</h2>
-
-    <ul>
-        {% for recipe in recipes %}
-            <li style="margin-bottom: 8px;">
-                <a href="{{ url_for('recipe_detail', recipe_id=recipe['RecipeID']) }}">
-                    <strong>{{ recipe['Title'] }}</strong>
-                </a>
-            </li>
-        {% else %}
-            <p style="color: #777; font-style: italic;">No recipes found in this category.</p>
-        {% endfor %}
-    </ul>
+    </main>
 </body>
 </html>

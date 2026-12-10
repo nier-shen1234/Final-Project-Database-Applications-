@@ -60,13 +60,24 @@ def recipe_detail(recipe_id):
         user_id = session["user_id"]
         review_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         
-        max_id = conn.execute("SELECT MAX(ReviewID) FROM Review").fetchone()[0]
-        next_review_id = 1 if max_id is None else max_id + 1
-        
-        conn.execute(
-            "INSERT INTO Review (ReviewID, RecipeID, UserID, StarRating, ReviewDate) VALUES (?, ?, ?, ?, ?)",
-            (next_review_id, recipe_id, user_id, star_rating, review_date)
-        )
+        existing = conn.execute(
+            "SELECT ReviewID FROM Review WHERE RecipeID = ? AND UserID = ?",
+            (recipe_id, user_id),
+        ).fetchone()
+
+        if existing:
+            conn.execute(
+                "UPDATE Review SET StarRating = ?, ReviewDate = ? WHERE ReviewID = ?",
+                (star_rating, review_date, existing["ReviewID"]),
+            )
+        else:
+            max_id = conn.execute("SELECT MAX(ReviewID) FROM Review").fetchone()[0]
+            next_review_id = 1 if max_id is None else max_id + 1
+
+            conn.execute(
+                "INSERT INTO Review (ReviewID, RecipeID, UserID, StarRating, ReviewDate) VALUES (?, ?, ?, ?, ?)",
+                (next_review_id, recipe_id, user_id, star_rating, review_date),
+            )
         conn.commit()
         conn.close()
         return redirect(url_for("recipe_detail", recipe_id=recipe_id))
@@ -217,29 +228,40 @@ def logout():
 def add_recipe():
     if "user_id" not in session:
         return redirect(url_for("login"))
-    
+
+    conn = get_db_connection()
+    categories = conn.execute("SELECT * FROM Category").fetchall()
+
     if request.method == "POST":
         title = request.form["title"]
         description = request.form["description"]
         servings = request.form["servings"]
         cook_time = request.form["cook_time"]
+        category_id = request.form.get("category_id")
         user_id = session["user_id"]
-
-        conn = get_db_connection()
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         max_id = conn.execute("SELECT MAX(RecipeID) FROM Recipe").fetchone()[0]
         next_recipe_id = 1 if max_id is None else max_id + 1
 
         conn.execute(
-            "INSERT INTO Recipe (RecipeID, Title, Description, Servings, CookTime, UserID) VALUES (?, ?, ?, ?, ?, ?)",
-            (next_recipe_id, title, description, servings, cook_time, user_id)
+            """INSERT INTO Recipe (RecipeID, Title, Description, UserID, CreationDate, UpdateDate, Servings, CookTime)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (next_recipe_id, title, description, user_id, now, now, servings, cook_time),
         )
+
+        if category_id:
+            conn.execute(
+                "INSERT INTO Recipe_Category (RecipeID, CategoryID) VALUES (?, ?)",
+                (next_recipe_id, category_id),
+            )
+
         conn.commit()
         conn.close()
+        return redirect(url_for("recipe_detail", recipe_id=next_recipe_id))
 
-        return redirect(url_for("home"))
-    
-    return render_template("add_recipe.html")
+    conn.close()
+    return render_template("add_recipe.html", categories=categories)
 
 
 if __name__ == "__main__":
